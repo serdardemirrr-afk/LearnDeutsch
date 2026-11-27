@@ -1,0 +1,60 @@
+@* UC-01 | KR-01, KR-02: Seviyeye gore makale listeleme ekrani *@
+@model ArticleListViewModel
+@{
+    ViewData["Title"] = "Makale Listesi";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Almanca Okuma Parçaları</h1>
+        <p class="text-muted mb-0">CEFR seviyenizi seçerek metinleri okuyabilir ve 5 soruluk testi çözebilirsiniz.</p>
+    </div>
+
+    <div class="btn-group" role="group" aria-label="CEFR Seviyeleri">
+        @foreach (var level in ArticleListViewModel.ValidLevels)
+        {
+            var isActive = string.Equals(level, Model.SelectedLevel, StringComparison.OrdinalIgnoreCase);
+            <a asp-controller="Home"
+               asp-action="Index"
+               asp-route-level="@level"
+               class="btn @(isActive ? "btn-primary" : "btn-outline-primary")">
+                @level
+            </a>
+        }
+    </div>
+</div>
+
+@if (Model.Articles.Count == 0)
+{
+    <div class="alert alert-info" role="alert">
+        Bu seviyede henüz makale yok
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 g-4">
+        @foreach (var item in Model.Articles)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-primary">@item.Level</span>
+                            <small class="text-muted">@item.WordCount kelime · @item.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy")</small>
+                        </div>
+                        <h2 class="h5 card-title" lang="de">@item.Title</h2>
+                        <p class="card-text text-muted small mb-4">Konu: @item.Topic</p>
+                        <div class="mt-auto">
+                            <a asp-controller="Home"
+                               asp-action="Detail"
+                               asp-route-id="@item.Id"
+                               class="btn btn-outline-primary btn-sm">
+                                Oku ve Testi Çöz
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

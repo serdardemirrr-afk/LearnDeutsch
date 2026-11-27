@@ -1,0 +1,172 @@
+@* UC-02, UC-03 | KR-03, KR-04, KR-05, KR-06, KR-13: Makale okuma, sesli dinleme ve 5 soruluk test ekrani *@
+@model ArticleDetailViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="mb-3">
+    <a asp-controller="Home" asp-action="Index" asp-route-level="@Model.Level" class="btn btn-link px-0 text-decoration-none">
+        &larr; @Model.Level Makalelerine Dön
+    </a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <span class="badge bg-primary">@Model.Level</span>
+            <span class="text-muted small">@Model.Topic</span>
+            <span class="text-muted small">· @Model.WordCount kelime</span>
+        </div>
+
+        <h1 class="h3 mb-3" lang="de">@Model.Title</h1>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <button type="button" id="tts-play-btn" class="btn btn-primary btn-sm">
+                Dinle
+            </button>
+            <button type="button" id="tts-stop-btn" class="btn btn-outline-secondary btn-sm" disabled>
+                Durdur
+            </button>
+            <span id="tts-status" class="small text-muted"></span>
+        </div>
+
+        <div id="tts-warning" class="alert alert-warning d-none" role="alert">
+            Tarayıcınızda Almanca (de-DE) ses paketi veya Web Speech API desteği bulunamadı. Okuma ve test işlevlerini kullanmaya devam edebilirsiniz.
+        </div>
+
+        <div id="article-tts-text" lang="de" class="fs-5 lh-lg">
+            @foreach (var paragraph in Model.Paragraphs)
+            {
+                <p>@paragraph</p>
+            }
+        </div>
+    </div>
+</div>
+
+<section aria-labelledby="quiz-title">
+    <div class="d-flex justify-content-between align-items-baseline mb-3">
+        <h2 id="quiz-title" class="h4 mb-0">Anlama ve Dilbilgisi Testi</h2>
+        <span class="small text-muted">2 Dilbilgisi · 3 Okuduğunu Anlama</span>
+    </div>
+
+    @if (Model.IsEvaluated)
+    {
+        <div class="alert @(Model.Score >= 4 ? "alert-success" : "alert-info") d-flex flex-wrap justify-content-between align-items-center gap-2" role="status">
+            <div>
+                <strong>Skorunuz: @Model.Score / @Model.TotalQuestions</strong>
+                <div class="small">Her soru için doğru cevabı ve Türkçe açıklamasını aşağıda inceleyebilirsiniz.</div>
+            </div>
+            <a asp-controller="Home" asp-action="Detail" asp-route-id="@Model.Id" class="btn btn-outline-dark btn-sm">
+                Tekrar Çöz
+            </a>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.ValidationErrorMessage))
+    {
+        <div class="alert alert-danger" role="alert">
+            @Model.ValidationErrorMessage
+        </div>
+    }
+
+    <form asp-controller="Home" asp-action="Detail" asp-route-id="@Model.Id" method="post">
+        @Html.AntiForgeryToken()
+
+        @for (var i = 0; i < Model.Questions.Count; i++)
+        {
+            var q = Model.Questions[i];
+            var typeLabel = string.Equals(q.QuestionType, "grammar", StringComparison.OrdinalIgnoreCase)
+                ? "Dilbilgisi"
+                : "Okuduğunu Anlama";
+
+            <div class="card mb-3 shadow-sm @(q.IsMissing ? "border-danger" : "")">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-secondary">@q.DisplayOrder. Soru · @typeLabel</span>
+                        @if (q.IsMissing)
+                        {
+                            <span class="text-danger small fw-semibold">Cevaplanmadı</span>
+                        }
+                        else if (q.IsCorrect.HasValue)
+                        {
+                            <span class="small fw-semibold @(q.IsCorrect.Value ? "text-success" : "text-danger")">
+                                @(q.IsCorrect.Value ? "Doğru" : "Yanlış")
+                            </span>
+                        }
+                    </div>
+
+                    <p class="fw-semibold mb-3" lang="de">@q.QuestionText</p>
+
+                    <div class="list-group">
+                        @for (var optIdx = 0; optIdx < q.Options.Count; optIdx++)
+                        {
+                            var optionText = q.Options[optIdx];
+                            var isChecked = q.SelectedIndex == optIdx;
+                            var isCorrectOpt = Model.IsEvaluated && q.CorrectIndex == optIdx;
+                            var isWrongSelected = Model.IsEvaluated && q.IsCorrect == false && q.SelectedIndex == optIdx;
+
+                            var itemClass = "list-group-item d-flex justify-content-between align-items-center";
+                            if (isCorrectOpt)
+                            {
+                                itemClass += " list-group-item-success";
+                            }
+                            else if (isWrongSelected)
+                            {
+                                itemClass += " list-group-item-danger";
+                            }
+
+                            var inputId = $"q_{q.QuestionId}_opt_{optIdx}";
+
+                            <label class="@itemClass" for="@inputId">
+                                <span class="d-flex align-items-center gap-2">
+                                    <input class="form-check-input mt-0"
+                                           type="radio"
+                                           id="@inputId"
+                                           name="Answers[@q.QuestionId]"
+                                           value="@optIdx"
+                                           checked="@(isChecked ? "checked" : null)"
+                                           disabled="@(Model.IsEvaluated ? "disabled" : null)" />
+                                    <span lang="de">@optionText</span>
+                                </span>
+                                @if (isCorrectOpt)
+                                {
+                                    <span class="badge bg-success">Doğru Cevap</span>
+                                }
+                                else if (isWrongSelected)
+                                {
+                                    <span class="badge bg-danger">Seçiminiz</span>
+                                }
+                            </label>
+                        }
+                    </div>
+
+                    @if (Model.IsEvaluated && !string.IsNullOrWhiteSpace(q.ExplanationTr))
+                    {
+                        <div class="mt-3 p-3 bg-light border rounded small">
+                            <strong>Türkçe Açıklama:</strong> @q.ExplanationTr
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="mt-4 d-flex gap-2">
+            @if (!Model.IsEvaluated)
+            {
+                <button type="submit" class="btn btn-primary">
+                    Testi Tamamla
+                </button>
+            }
+            else
+            {
+                <a asp-controller="Home" asp-action="Detail" asp-route-id="@Model.Id" class="btn btn-primary">
+                    Tekrar Çöz
+                </a>
+            }
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <script src="~/js/tts.js" asp-append-version="true"></script>
+}

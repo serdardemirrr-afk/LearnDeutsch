@@ -1,0 +1,99 @@
+@* UC-05 | KR-09, KR-10, KR-11, KR-12, KR-13: Admin AI icerik uretim formu *@
+@model GenerateArticleViewModel
+@{
+    ViewData["Title"] = "İçerik Üret";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-2">Yapay Zekâ ile İçerik Üret</h1>
+                <p class="text-muted small mb-4">
+                    Seçilen CEFR seviyesine uygun özgün bir Almanca okuma parçası ve 5 soru (2 dilbilgisi + 3 okuduğunu anlama) üretilip kaydedilir.
+                </p>
+
+                @if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+                {
+                    <div class="alert alert-success" role="alert">
+                        <div class="fw-semibold mb-1">@Model.SuccessMessage</div>
+                        @if (Model.CreatedArticleId.HasValue)
+                        {
+                            <div class="mt-2">
+                                <span class="me-2" lang="de">@Model.CreatedArticleTitle</span>
+                                <a asp-controller="Home"
+                                   asp-action="Detail"
+                                   asp-route-id="@Model.CreatedArticleId.Value"
+                                   class="btn btn-success btn-sm">
+                                    Oluşturulan Makaleyi Görüntüle
+                                </a>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+                {
+                    <div class="alert alert-danger" role="alert">
+                        @Model.ErrorMessage
+                    </div>
+                }
+
+                <form id="generate-article-form" asp-controller="Admin" asp-action="Index" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Level" class="form-label"></label>
+                            <select asp-for="Level" class="form-select">
+                                <option value="A1">A1 — Başlangıç</option>
+                                <option value="A2">A2 — Temel</option>
+                                <option value="B1">B1 — Orta</option>
+                                <option value="B2">B2 — Orta Üstü</option>
+                                <option value="C1">C1 — İleri</option>
+                            </select>
+                            <span asp-validation-for="Level" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="TargetWordCount" class="form-label"></label>
+                            <input asp-for="TargetWordCount" type="number" min="50" max="600" class="form-control" />
+                            <span asp-validation-for="TargetWordCount" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Topic" class="form-label"></label>
+                        <input asp-for="Topic"
+                               type="text"
+                               minlength="3"
+                               maxlength="100"
+                               class="form-control"
+                               placeholder="Örn: Im Supermarkt, Öffentlicher Nahverkehr in Deutschland" />
+                        <span asp-validation-for="Topic" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" id="generate-submit-btn" class="btn btn-primary w-100">
+                        Üret ve Kaydet
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const form = document.getElementById("generate-article-form");
+            const btn = document.getElementById("generate-submit-btn");
+            if (!form || !btn) return;
+            form.addEventListener("submit", function () {
+                if (form.checkValidity()) {
+                    btn.disabled = true;
+                    btn.textContent = "Üretiliyor, lütfen bekleyin...";
+                }
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,27 @@
+@* KR-14: Beklenmeyen hatalar icin TraceIdentifier gosteren hata sayfasi *@
+@{
+    ViewData["Title"] = "Hata";
+    var traceId = ViewData["TraceIdentifier"] as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-danger shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 text-danger mb-3">Beklenmeyen Bir Hata Oluştu</h1>
+                <p class="mb-3">
+                    İsteğiniz işlenirken sunucu tarafında beklenmeyen bir sorun meydana geldi. Lütfen daha sonra tekrar deneyin.
+                </p>
+                @if (!string.IsNullOrWhiteSpace(traceId))
+                {
+                    <p class="small text-muted mb-3">
+                        Takip Kodu: <code>@traceId</code>
+                    </p>
+                }
+                <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-sm">
+                    Ana Sayfaya Dön
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
