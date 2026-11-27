@@ -1,0 +1,6 @@
+{
+  "name": "Almanca Okuma & Test",
+  "description": "A1-C1 CEFR seviyelerinde Almanca okuma parcalari, tarayici tabanli sesli telaffuz ve Turkce aciklamali coktan secmeli test platformu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
